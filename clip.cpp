@@ -1,5 +1,5 @@
 // Clip Library
-// Copyright (c) 2015-2024 David Capello
+// Copyright (c) 2015-2026 David Capello
 //
 // This file is released under the terms of the MIT license.
 // Read LICENSE.txt for more information.
@@ -15,7 +15,15 @@ namespace clip {
 namespace {
 
 void default_error_handler(ErrorCode code) {
-  static const char* err[] = { "Cannot lock clipboard", "Image format is not supported" };
+  static const char* err[] = {
+    "Cannot lock clipboard",
+#if CLIP_ENABLE_IMAGE
+    "Image format is not supported",
+#endif
+#if CLIP_X11_WITH_DYNAMIC_XCB
+    "XCB library not found",
+#endif
+  };
   throw std::runtime_error(err[static_cast<int>(code)]);
 }
 

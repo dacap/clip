@@ -1,13 +1,11 @@
 // Clip Library
-// Copyright (c) 2018-2022 David Capello
+// Copyright (c) 2018-2026 David Capello
 //
 // This file is released under the terms of the MIT license.
 // Read LICENSE.txt for more information.
 
 #include "clip.h"
 #include "clip_lock_impl.h"
-
-#include <xcb/xcb.h>
 
 #include <algorithm>
 #include <atomic>
@@ -22,6 +20,8 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+
+#include "clip_xcb.h"
 
 #if CLIP_ENABLE_IMAGE && HAVE_PNG_H
   #include "clip_x11_png.h"
@@ -61,11 +61,15 @@ const char* kCommonAtomNames[] = {
 
 const int kBaseForCustomFormats = 100;
 
-class Manager {
+class Manager
+#if CLIP_X11_WITH_DYNAMIC_XCB
+  : private LoadXcb
+#endif
+{
 public:
-  typedef std::shared_ptr<std::vector<uint8_t>> buffer_ptr;
-  typedef std::vector<xcb_atom_t> atoms;
-  typedef std::function<bool()> notify_callback;
+  using buffer_ptr = std::shared_ptr<std::vector<uint8_t>>;
+  using atoms = std::vector<xcb_atom_t>;
+  using notify_callback = std::function<bool()>;
 
   Manager()
     : m_lock(m_mutex, std::defer_lock)
