@@ -14,8 +14,7 @@
 
 #include "clip_base.h"
 
-namespace clip {
-namespace win {
+namespace clip { namespace win {
 
 // Scoped GlobalLock / GlobalUnlock wrapper
 class CLIP_EXTERN HglobalLock {
@@ -45,9 +44,7 @@ public:
     return static_cast<T>(m_ptr);
   }
 
-  operator bool() const {
-    return m_ptr != nullptr;
-  }
+  operator bool() const { return m_ptr != nullptr; }
 
 private:
   HGLOBAL m_handle = nullptr;
@@ -57,23 +54,18 @@ private:
 // Scoped GlobalAlloc / GlobalFree wrapper
 class CLIP_EXTERN Hglobal {
 public:
-  Hglobal() : m_handle(nullptr) {
-  }
+  Hglobal() : m_handle(nullptr) {}
 
-  explicit Hglobal(HGLOBAL handle) : m_handle(handle) {
-  }
+  explicit Hglobal(HGLOBAL handle) : m_handle(handle) {}
 
-  explicit Hglobal(size_t len) : m_handle(GlobalAlloc(GHND, len)) {
-  }
+  explicit Hglobal(size_t len) : m_handle(GlobalAlloc(GHND, len)) {}
 
   ~Hglobal() {
     if (m_handle)
       GlobalFree(m_handle);
   }
 
-  HglobalLock lock() {
-    return HglobalLock(m_handle);
-  }
+  HglobalLock lock() { return HglobalLock(m_handle); }
 
   HGLOBAL release() {
     HGLOBAL handle = m_handle;
@@ -81,15 +73,13 @@ public:
     return handle;
   }
 
-  operator HGLOBAL() {
-    return m_handle;
-  }
+  operator HGLOBAL() { return m_handle; }
 
   // Sets the HGLOBAL handle as clipboard data, releasing the handle
   // (as now the handle is owned by the system) if the data can be
   // moved to the clipboard.
   bool set_clipboard_data(const UINT format) {
-    bool result = (SetClipboardData(format, m_handle) ? true: false);
+    bool result = (SetClipboardData(format, m_handle) ? true : false);
     if (result)
       release();
     return result;
@@ -99,7 +89,6 @@ private:
   HGLOBAL m_handle;
 };
 
-} // namespace win
-} // namespace clip
+}} // namespace clip::win
 
 #endif // CLIP_WIN_HGLOBAL_H_INCLUDED

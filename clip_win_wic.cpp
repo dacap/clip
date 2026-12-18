@@ -14,19 +14,17 @@
 #include <shlwapi.h>
 #include <wincodec.h>
 
-namespace clip {
-namespace win {
+namespace clip { namespace win {
 
 namespace {
 
 // Successful calls to CoInitialize() (S_OK or S_FALSE) must match
 // the calls to CoUninitialize().
-// From: https://docs.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-couninitialize#remarks
+// From:
+// https://docs.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-couninitialize#remarks
 struct coinit {
   HRESULT hr;
-  coinit() {
-    hr = CoInitialize(nullptr);
-  }
+  coinit() { hr = CoInitialize(nullptr); }
   ~coinit() {
     if (hr == S_OK || hr == S_FALSE)
       CoUninitialize();
@@ -36,8 +34,8 @@ struct coinit {
 template<class T>
 class comptr {
 public:
-  comptr() { }
-  explicit comptr(T* ptr) : m_ptr(ptr) { }
+  comptr() {}
+  explicit comptr(T* ptr) : m_ptr(ptr) {}
   comptr(const comptr&) = delete;
   comptr& operator=(const comptr&) = delete;
   ~comptr() { reset(); }
@@ -53,6 +51,7 @@ public:
       m_ptr = nullptr;
     }
   }
+
 private:
   T* m_ptr = nullptr;
 };
@@ -60,7 +59,7 @@ private:
 #ifdef CLIP_SUPPORT_WINXP
 class hmodule {
 public:
-  hmodule(LPCWSTR name) : m_ptr(LoadLibraryW(name)) { }
+  hmodule(LPCWSTR name) : m_ptr(LoadLibraryW(name)) {}
   hmodule(const hmodule&) = delete;
   hmodule& operator=(const hmodule&) = delete;
   ~hmodule() {
@@ -70,6 +69,7 @@ public:
 
   operator HMODULE() { return m_ptr; }
   bool operator!() const { return !m_ptr; }
+
 private:
   HMODULE m_ptr = nullptr;
 };
@@ -82,17 +82,17 @@ struct WicImageFormat {
 };
 
 WicImageFormat wic_image_formats[] = {
-  { { "PNG", "image/png",  nullptr }, { 0, 0, 0 }, read_png },
-  { { "JPG", "image/jpeg", "JPEG"  }, { 0, 0, 0 }, read_jpg },
-  { { "BMP", "image/bmp",  nullptr }, { 0, 0, 0 }, read_bmp },
-  { { "GIF", "image/gif",  nullptr }, { 0, 0, 0 }, read_gif }
+  { { "PNG", "image/png", nullptr }, { 0, 0, 0 }, read_png },
+  { { "JPG", "image/jpeg", "JPEG" }, { 0, 0, 0 }, read_jpg },
+  { { "BMP", "image/bmp", nullptr }, { 0, 0, 0 }, read_bmp },
+  { { "GIF", "image/gif", nullptr }, { 0, 0, 0 }, read_gif }
 };
 
 } // anonymous namespace
 
 ReadWicImageFormatFunc wic_image_format_available(UINT* output_cbformat) {
   for (auto& fmt : wic_image_formats) {
-    for (int i=0; i<3; ++i) {
+    for (int i = 0; i < 3; ++i) {
       const char* name = fmt.names[i];
       if (!name)
         break;
@@ -120,14 +120,12 @@ ReadWicImageFormatFunc wic_image_format_available(UINT* output_cbformat) {
 //////////////////////////////////////////////////////////////////////
 // Encode the image as PNG format
 
-bool write_png_on_stream(const image& image,
-                         IStream* stream) {
+bool write_png_on_stream(const image& image, IStream* stream) {
   const image_spec& spec = image.spec();
 
   comptr<IWICBitmapEncoder> encoder;
-  HRESULT hr = CoCreateInstance(CLSID_WICPngEncoder,
-                                nullptr, CLSCTX_INPROC_SERVER,
-                                IID_PPV_ARGS(&encoder));
+  HRESULT hr =
+    CoCreateInstance(CLSID_WICPngEncoder, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&encoder));
   if (FAILED(hr))
     return false;
 
@@ -146,7 +144,8 @@ bool write_png_on_stream(const image& image,
     return false;
 
   // PNG encoder (and decoder) only supports GUID_WICPixelFormat32bppBGRA for 32bpp.
-  // See: https://docs.microsoft.com/en-us/windows/win32/wic/-wic-codec-native-pixel-formats#png-native-codec
+  // See:
+  // https://docs.microsoft.com/en-us/windows/win32/wic/-wic-codec-native-pixel-formats#png-native-codec
   WICPixelFormatGUID pixelFormat = GUID_WICPixelFormat32bppBGRA;
   hr = frame->SetPixelFormat(&pixelFormat);
   if (FAILED(hr))
@@ -161,20 +160,18 @@ bool write_png_on_stream(const image& image,
   int bytes_per_row = spec.bytes_per_row;
 
   // Convert to GUID_WICPixelFormat32bppBGRA if needed
-  if (spec.red_mask != 0xff0000 ||
-      spec.green_mask != 0xff00 ||
-      spec.blue_mask != 0xff ||
+  if (spec.red_mask != 0xff0000 || spec.green_mask != 0xff00 || spec.blue_mask != 0xff ||
       spec.alpha_mask != 0xff000000) {
     buf.resize(spec.width * spec.height);
     uint32_t* dst = (uint32_t*)&buf[0];
     uint32_t* src = (uint32_t*)image.data();
-    for (int y=0; y<spec.height; ++y) {
+    for (int y = 0; y < spec.height; ++y) {
       auto src_line_start = src;
-      for (int x=0; x<spec.width; ++x) {
+      for (int x = 0; x < spec.width; ++x) {
         uint32_t c = *src;
-        *dst = ((((c & spec.red_mask  ) >> spec.red_shift  ) << 16) |
-                (((c & spec.green_mask) >> spec.green_shift) <<  8) |
-                (((c & spec.blue_mask ) >> spec.blue_shift )      ) |
+        *dst = ((((c & spec.red_mask) >> spec.red_shift) << 16) |
+                (((c & spec.green_mask) >> spec.green_shift) << 8) |
+                (((c & spec.blue_mask) >> spec.blue_shift)) |
                 (((c & spec.alpha_mask) >> spec.alpha_shift) << 24));
         ++dst;
         ++src;
@@ -185,10 +182,7 @@ bool write_png_on_stream(const image& image,
     bytes_per_row = 4 * spec.width;
   }
 
-  hr = frame->WritePixels(spec.height,
-                          bytes_per_row,
-                          bytes_per_row * spec.height,
-                          (BYTE*)ptr);
+  hr = frame->WritePixels(spec.height, bytes_per_row, bytes_per_row * spec.height, (BYTE*)ptr);
   if (FAILED(hr))
     return false;
 
@@ -222,15 +216,14 @@ HGLOBAL write_png(const image& image) {
   return nullptr;
 }
 
-IStream* create_stream(const BYTE* pInit, UINT cbInit)
-{
+IStream* create_stream(const BYTE* pInit, UINT cbInit) {
 #ifdef CLIP_SUPPORT_WINXP
   // Pull SHCreateMemStream from shlwapi.dll by ordinal 12
   // for Windows XP support
-  // From: https://learn.microsoft.com/en-us/windows/win32/api/shlwapi/nf-shlwapi-shcreatememstream#remarks
+  // From:
+  // https://learn.microsoft.com/en-us/windows/win32/api/shlwapi/nf-shlwapi-shcreatememstream#remarks
 
-  typedef IStream*(WINAPI * SHCreateMemStreamPtr)(const BYTE* pInit,
-                                                  UINT cbInit);
+  typedef IStream*(WINAPI * SHCreateMemStreamPtr)(const BYTE* pInit, UINT cbInit);
   hmodule shlwapiDll(L"shlwapi.dll");
   if (!shlwapiDll)
     return false;
@@ -243,13 +236,13 @@ IStream* create_stream(const BYTE* pInit, UINT cbInit)
   return SHCreateMemStream(pInit, cbInit);
 }
 
-image_spec spec_from_pixelformat(const WICPixelFormatGUID& pixelFormat, unsigned long w, unsigned long h)
-{
+image_spec spec_from_pixelformat(const WICPixelFormatGUID& pixelFormat,
+                                 unsigned long w,
+                                 unsigned long h) {
   image_spec spec;
   spec.width = w;
   spec.height = h;
-  if (pixelFormat == GUID_WICPixelFormat32bppBGRA ||
-      pixelFormat == GUID_WICPixelFormat32bppBGR) {
+  if (pixelFormat == GUID_WICPixelFormat32bppBGRA || pixelFormat == GUID_WICPixelFormat32bppBGR) {
     spec.bits_per_pixel = 32;
     spec.red_mask = 0xff0000;
     spec.green_mask = 0xff00;
@@ -277,7 +270,7 @@ image_spec spec_from_pixelformat(const WICPixelFormatGUID& pixelFormat, unsigned
     spec.blue_shift = 0;
     spec.alpha_shift = 0;
   }
-  spec.bytes_per_row = ((w*spec.bits_per_pixel+31) / 32) * 4;
+  spec.bytes_per_row = ((w * spec.bits_per_pixel + 31) / 32) * 4;
   return spec;
 }
 
@@ -290,18 +283,14 @@ bool decode(const GUID decoder_clsid1,
             const uint8_t* buf,
             const UINT len,
             image* output_image,
-            image_spec* output_spec)
-{
+            image_spec* output_spec) {
   coinit com;
 
   comptr<IWICBitmapDecoder> decoder;
-  HRESULT hr = CoCreateInstance(decoder_clsid1, nullptr,
-                                CLSCTX_INPROC_SERVER,
-                                IID_PPV_ARGS(&decoder));
+  HRESULT hr =
+    CoCreateInstance(decoder_clsid1, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&decoder));
   if (FAILED(hr) && decoder_clsid2 != GUID_NULL) {
-    hr = CoCreateInstance(decoder_clsid2, nullptr,
-                          CLSCTX_INPROC_SERVER,
-                          IID_PPV_ARGS(&decoder));
+    hr = CoCreateInstance(decoder_clsid2, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&decoder));
   }
   if (FAILED(hr))
     return false;
@@ -331,10 +320,8 @@ bool decode(const GUID decoder_clsid1,
 
   // Only support these pixel formats
   // TODO add support for more pixel formats
-  if (pixelFormat != GUID_WICPixelFormat32bppBGRA &&
-      pixelFormat != GUID_WICPixelFormat32bppBGR &&
-      pixelFormat != GUID_WICPixelFormat24bppBGR &&
-      pixelFormat != GUID_WICPixelFormat8bppIndexed)
+  if (pixelFormat != GUID_WICPixelFormat32bppBGRA && pixelFormat != GUID_WICPixelFormat32bppBGR &&
+      pixelFormat != GUID_WICPixelFormat24bppBGR && pixelFormat != GUID_WICPixelFormat8bppIndexed)
     return false;
 
   UINT width = 0, height = 0;
@@ -351,7 +338,7 @@ bool decode(const GUID decoder_clsid1,
   if (output_image) {
     if (pixelFormat == GUID_WICPixelFormat8bppIndexed) {
       std::vector<BYTE> pixels(spec.width * spec.height);
-      hr = frame->CopyPixels(nullptr,  // Entire bitmap
+      hr = frame->CopyPixels(nullptr, // Entire bitmap
                              spec.width,
                              spec.width * spec.height,
                              pixels.data());
@@ -398,7 +385,7 @@ bool decode(const GUID decoder_clsid1,
       BYTE* src = pixels.data();
       for (int y = 0; y < spec.height; ++y) {
         char* dst_x = dst;
-        for (int x = 0; x < spec.width; ++x, dst_x+=spec.bits_per_pixel/8, ++src) {
+        for (int x = 0; x < spec.width; ++x, dst_x += spec.bits_per_pixel / 8, ++src) {
           *((uint32_t*)dst_x) = (*src < numcolors ? colors[*src] : 0);
         }
         dst += spec.bytes_per_row;
@@ -406,14 +393,13 @@ bool decode(const GUID decoder_clsid1,
     }
     else {
       img = image(spec);
-      hr = frame->CopyPixels(nullptr,  // Entire bitmap
+      hr = frame->CopyPixels(nullptr, // Entire bitmap
                              spec.bytes_per_row,
                              spec.bytes_per_row * spec.height,
                              (BYTE*)img.data());
       if (FAILED(hr))
         return false;
     }
-
 
     std::swap(*output_image, img);
   }
@@ -424,49 +410,29 @@ bool decode(const GUID decoder_clsid1,
 //////////////////////////////////////////////////////////////////////
 // Decode the clipboard data from PNG format
 
-bool read_png(const uint8_t* buf,
-              const UINT len,
-              image* output_image,
-              image_spec* output_spec) {
-  return decode(CLSID_WICPngDecoder2, CLSID_WICPngDecoder1,
-                buf, len, output_image, output_spec);
+bool read_png(const uint8_t* buf, const UINT len, image* output_image, image_spec* output_spec) {
+  return decode(CLSID_WICPngDecoder2, CLSID_WICPngDecoder1, buf, len, output_image, output_spec);
 }
 
 //////////////////////////////////////////////////////////////////////
 // Decode the clipboard data from JPEG format
 
-bool read_jpg(const uint8_t* buf,
-              const UINT len,
-              image* output_image,
-              image_spec* output_spec)
-{
-  return decode(CLSID_WICJpegDecoder, GUID_NULL,
-                buf, len, output_image, output_spec);
+bool read_jpg(const uint8_t* buf, const UINT len, image* output_image, image_spec* output_spec) {
+  return decode(CLSID_WICJpegDecoder, GUID_NULL, buf, len, output_image, output_spec);
 }
 
 //////////////////////////////////////////////////////////////////////
 // Decode the clipboard data from GIF format
 
-bool read_gif(const uint8_t* buf,
-              const UINT len,
-              image* output_image,
-              image_spec* output_spec)
-{
-  return decode(CLSID_WICGifDecoder, GUID_NULL,
-                buf, len, output_image, output_spec);
+bool read_gif(const uint8_t* buf, const UINT len, image* output_image, image_spec* output_spec) {
+  return decode(CLSID_WICGifDecoder, GUID_NULL, buf, len, output_image, output_spec);
 }
 
 //////////////////////////////////////////////////////////////////////
 // Decode the clipboard data from BMP format
 
-bool read_bmp(const uint8_t* buf,
-              const UINT len,
-              image* output_image,
-              image_spec* output_spec)
-{
-  return decode(CLSID_WICBmpDecoder, GUID_NULL,
-                buf, len, output_image, output_spec);
+bool read_bmp(const uint8_t* buf, const UINT len, image* output_image, image_spec* output_spec) {
+  return decode(CLSID_WICBmpDecoder, GUID_NULL, buf, len, output_image, output_spec);
 }
 
-} // namespace win
-} // namespace clip
+}} // namespace clip::win

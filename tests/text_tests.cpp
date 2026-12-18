@@ -13,8 +13,7 @@
 
 using namespace clip;
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
   // High API
   {
     std::string value;

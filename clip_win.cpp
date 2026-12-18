@@ -42,14 +42,13 @@ typedef uint64_t CustomSizeT;
 //
 class AnonymousTokenImpersonator {
 public:
-  AnonymousTokenImpersonator()
-    : m_must_revert(ImpersonateAnonymousToken(GetCurrentThread()))
-  {}
+  AnonymousTokenImpersonator() : m_must_revert(ImpersonateAnonymousToken(GetCurrentThread())) {}
 
   ~AnonymousTokenImpersonator() {
     if (m_must_revert)
       RevertToSelf();
   }
+
 private:
   const bool m_must_revert;
 };
@@ -57,7 +56,7 @@ private:
 } // anonymous namespace
 
 lock::impl::impl(void* hwnd) : m_locked(false) {
-  for (int i=0; i<5; ++i) {
+  for (int i = 0; i < 5; ++i) {
     if (OpenClipboard((HWND)hwnd)) {
       m_locked = true;
       break;
@@ -80,15 +79,13 @@ lock::impl::~impl() {
 }
 
 bool lock::impl::clear() {
-  return (EmptyClipboard() ? true: false);
+  return (EmptyClipboard() ? true : false);
 }
 
 bool lock::impl::is_convertible(format f) const {
   if (f == text_format()) {
-    return
-      (IsClipboardFormatAvailable(CF_TEXT) ||
-       IsClipboardFormatAvailable(CF_UNICODETEXT) ||
-       IsClipboardFormatAvailable(CF_OEMTEXT));
+    return (IsClipboardFormatAvailable(CF_TEXT) || IsClipboardFormatAvailable(CF_UNICODETEXT) ||
+            IsClipboardFormatAvailable(CF_OEMTEXT));
   }
 #if CLIP_ENABLE_IMAGE
   else if (f == image_format()) {
@@ -109,7 +106,7 @@ bool lock::impl::set_data(format f, const char* buf, size_t len) {
       if (reqsize > 0) {
         ++reqsize;
 
-        Hglobal hglobal(sizeof(WCHAR)*reqsize);
+        Hglobal hglobal(sizeof(WCHAR) * reqsize);
         if (auto hlock = HglobalLock(hglobal)) {
           LPWSTR lpstr = hlock.data<LPWSTR>();
           MultiByteToWideChar(CP_UTF8, 0, buf, len, lpstr, reqsize);
@@ -120,11 +117,11 @@ bool lock::impl::set_data(format f, const char* buf, size_t len) {
     }
   }
   else {
-    Hglobal hglobal(len+sizeof(CustomSizeT));
+    Hglobal hglobal(len + sizeof(CustomSizeT));
     if (auto hlock = HglobalLock(hglobal)) {
       auto dst = hlock.data<uint8_t*>();
       *((CustomSizeT*)dst) = len;
-      memcpy(dst+sizeof(CustomSizeT), buf, len);
+      memcpy(dst + sizeof(CustomSizeT), buf, len);
       result = hglobal.set_clipboard_data(f);
     }
   }
@@ -145,13 +142,11 @@ bool lock::impl::get_data(format f, char* buf, size_t len) const {
       HGLOBAL hglobal = GetClipboardData(CF_UNICODETEXT);
       if (auto hlock = HglobalLock(hglobal)) {
         LPWSTR lpstr = hlock.data<LPWSTR>();
-        size_t reqsize = WideCharToMultiByte(CP_UTF8, 0, lpstr, -1,
-                                             nullptr, 0, nullptr, nullptr);
+        size_t reqsize = WideCharToMultiByte(CP_UTF8, 0, lpstr, -1, nullptr, 0, nullptr, nullptr);
 
         assert(reqsize <= len);
         if (reqsize <= len) {
-          WideCharToMultiByte(CP_UTF8, 0, lpstr, -1,
-                              buf, reqsize, nullptr, nullptr);
+          WideCharToMultiByte(CP_UTF8, 0, lpstr, -1, buf, reqsize, nullptr, nullptr);
           result = true;
         }
       }
@@ -183,7 +178,7 @@ bool lock::impl::get_data(format f, char* buf, size_t len) const {
           reqsize = total_size - sizeof(CustomSizeT);
 
         if (reqsize <= len) {
-          memcpy(buf, ptr+sizeof(CustomSizeT), reqsize);
+          memcpy(buf, ptr + sizeof(CustomSizeT), reqsize);
           result = true;
         }
       }
@@ -201,8 +196,7 @@ size_t lock::impl::get_data_length(format f) const {
       HGLOBAL hglobal = GetClipboardData(CF_UNICODETEXT);
       if (auto hlock = HglobalLock(hglobal)) {
         LPWSTR lpstr = hlock.data<LPWSTR>();
-        len = WideCharToMultiByte(CP_UTF8, 0, lpstr, -1,
-                                  nullptr, 0, nullptr, nullptr);
+        len = WideCharToMultiByte(CP_UTF8, 0, lpstr, -1, nullptr, 0, nullptr, nullptr);
       }
     }
     else if (IsClipboardFormatAvailable(CF_TEXT)) {
@@ -235,11 +229,9 @@ size_t lock::impl::get_data_length(format f) const {
 
 std::vector<format_info> lock::impl::list_formats() const {
   static const char* standard_formats[CF_MAX] = {
-    "", "CF_TEXT", "CF_BITMAP", "CF_METAFILEPICT",
-    "CF_SYLK", "CF_DIF", "CF_TIFF", "CF_OEMTEXT",
-    "CF_DIB", "CF_PALETTE", "CF_PENDATA", "CF_RIFF",
-    "CF_WAVE", "CF_UNICODETEXT", "CF_ENHMETAFILE", "CF_HDROP",
-    "CF_LOCALE", "CF_DIBV5"
+    "",        "CF_TEXT",        "CF_BITMAP",      "CF_METAFILEPICT", "CF_SYLK",    "CF_DIF",
+    "CF_TIFF", "CF_OEMTEXT",     "CF_DIB",         "CF_PALETTE",      "CF_PENDATA", "CF_RIFF",
+    "CF_WAVE", "CF_UNICODETEXT", "CF_ENHMETAFILE", "CF_HDROP",        "CF_LOCALE",  "CF_DIBV5"
   };
 
   std::vector<format_info> formats;
@@ -255,10 +247,7 @@ std::vector<format_info> lock::impl::list_formats() const {
     }
     // Get user-defined format name
     else {
-      int size = GetClipboardFormatNameA(
-        format_id,
-        format_name.data(),
-        format_name.size());
+      int size = GetClipboardFormatNameA(format_id, format_name.data(), format_name.size());
 
       formats.emplace_back(format_id, std::string(format_name.data(), size));
     }
@@ -279,8 +268,7 @@ bool lock::impl::set_image(const image& image) {
   // Add the PNG clipboard format for images with alpha channel
   // (useful to communicate with some Windows programs that only use
   // alpha data from PNG clipboard format)
-  if (spec.bits_per_pixel == 32 &&
-      spec.alpha_mask) {
+  if (spec.bits_per_pixel == 32 && spec.alpha_mask) {
     UINT png_format = RegisterClipboardFormatA("PNG");
     if (png_format) {
       Hglobal png_handle(win::write_png(image));
@@ -340,11 +328,9 @@ bool lock::impl::get_image_spec(image_spec& spec) const {
 #endif // CLIP_ENABLE_IMAGE
 
 format register_format(const std::string& name) {
-  int reqsize = 1+MultiByteToWideChar(CP_UTF8, 0,
-                                      name.c_str(), name.size(), NULL, 0);
+  int reqsize = 1 + MultiByteToWideChar(CP_UTF8, 0, name.c_str(), name.size(), NULL, 0);
   std::vector<WCHAR> buf(reqsize);
-  MultiByteToWideChar(CP_UTF8, 0, name.c_str(), name.size(),
-                      &buf[0], reqsize);
+  MultiByteToWideChar(CP_UTF8, 0, name.c_str(), name.size(), &buf[0], reqsize);
 
   // From MSDN, registered clipboard formats are identified by values
   // in the range 0xC000 through 0xFFFF.

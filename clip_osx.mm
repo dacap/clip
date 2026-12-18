@@ -9,135 +9,132 @@
 #include "clip_lock_impl.h"
 
 #include <cassert>
-#include <vector>
 #include <map>
+#include <vector>
 
+#include <AppKit/AppKit.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <Foundation/Foundation.h>
-#include <AppKit/AppKit.h>
 
 namespace clip {
 
 namespace {
 
-  format g_last_format = 100;
-  std::map<std::string, format> g_name_to_format;
-  std::map<format, std::string> g_format_to_name;
+format g_last_format = 100;
+std::map<std::string, format> g_name_to_format;
+std::map<format, std::string> g_format_to_name;
 
-}
+} // namespace
 
 namespace osx {
 
 #if CLIP_ENABLE_IMAGE
 
-  bool get_image_from_clipboard(NSPasteboard* pasteboard,
-                                image* output_img,
-                                image_spec* output_spec)
-  {
-    NSString* result = [pasteboard availableTypeFromArray:
-                                [NSArray arrayWithObjects:NSPasteboardTypeTIFF,NSPasteboardTypePNG,nil]];
+bool get_image_from_clipboard(NSPasteboard* pasteboard,
+                              image* output_img,
+                              image_spec* output_spec) {
+  NSString* result = [pasteboard
+    availableTypeFromArray:[NSArray
+                             arrayWithObjects:NSPasteboardTypeTIFF, NSPasteboardTypePNG, nil]];
 
-    if (!result)
-      return false;
+  if (!result)
+    return false;
 
-    NSData* data = [pasteboard dataForType:result];
-    if (!data)
-      return false;
+  NSData* data = [pasteboard dataForType:result];
+  if (!data)
+    return false;
 
-    NSBitmapImageRep* bitmap = [NSBitmapImageRep imageRepWithData:data];
+  NSBitmapImageRep* bitmap = [NSBitmapImageRep imageRepWithData:data];
 
-    if ((bitmap.bitmapFormat & NSBitmapFormatFloatingPointSamples) ||
-        (bitmap.planar)) {
-      error_handler e = get_error_handler();
-      if (e)
-        e(ErrorCode::ImageNotSupported);
-      return false;
-    }
+  if ((bitmap.bitmapFormat & NSBitmapFormatFloatingPointSamples) || (bitmap.planar)) {
+    error_handler e = get_error_handler();
+    if (e)
+      e(ErrorCode::ImageNotSupported);
+    return false;
+  }
 
-    image_spec spec;
-    spec.width = bitmap.pixelsWide;
-    spec.height = bitmap.pixelsHigh;
-    spec.bits_per_pixel = bitmap.bitsPerPixel;
-    spec.bytes_per_row = bitmap.bytesPerRow;
+  image_spec spec;
+  spec.width = bitmap.pixelsWide;
+  spec.height = bitmap.pixelsHigh;
+  spec.bits_per_pixel = bitmap.bitsPerPixel;
+  spec.bytes_per_row = bitmap.bytesPerRow;
 
-    // We need three samples for Red/Green/Blue
-    if (bitmap.samplesPerPixel >= 3) {
-      // Here we are guessing the bits per sample (generally 8, not
-      // sure how many bits per sample macOS uses for 16bpp
-      // NSBitmapFormat or if this format is even used).
-      int bits_per_sample = (bitmap.bitsPerPixel == 16 ? 5: 8);
-      int bits_shift = 0;
+  // We need three samples for Red/Green/Blue
+  if (bitmap.samplesPerPixel >= 3) {
+    // Here we are guessing the bits per sample (generally 8, not
+    // sure how many bits per sample macOS uses for 16bpp
+    // NSBitmapFormat or if this format is even used).
+    int bits_per_sample = (bitmap.bitsPerPixel == 16 ? 5 : 8);
+    int bits_shift = 0;
 
-      // With alpha
-      if (bitmap.alpha) {
-        if (bitmap.bitmapFormat & NSBitmapFormatAlphaFirst) {
-          spec.alpha_shift = 0;
-          bits_shift += bits_per_sample;
-        }
-        else {
-          spec.alpha_shift = 3*bits_per_sample;
-        }
-      }
-
-      unsigned long* masks = &spec.red_mask;
-      unsigned long* shifts = &spec.red_shift;
-
-      // Red/green/blue shifts
-      for (unsigned long* shift=shifts; shift<shifts+3; ++shift) {
-        *shift = bits_shift;
+    // With alpha
+    if (bitmap.alpha) {
+      if (bitmap.bitmapFormat & NSBitmapFormatAlphaFirst) {
+        spec.alpha_shift = 0;
         bits_shift += bits_per_sample;
       }
-
-      // With alpha
-      if (bitmap.alpha) {
-        if (bitmap.bitmapFormat & NSBitmapFormatSixteenBitBigEndian ||
-            bitmap.bitmapFormat & NSBitmapFormatThirtyTwoBitBigEndian) {
-          std::swap(spec.red_shift, spec.alpha_shift);
-          std::swap(spec.green_shift, spec.blue_shift);
-        }
-      }
-      // Without alpha
       else {
-        if (bitmap.bitmapFormat & NSBitmapFormatSixteenBitBigEndian ||
-            bitmap.bitmapFormat & NSBitmapFormatThirtyTwoBitBigEndian) {
-          std::swap(spec.red_shift, spec.blue_shift);
-        }
+        spec.alpha_shift = 3 * bits_per_sample;
       }
-
-      // Calculate all masks
-      for (unsigned long* shift=shifts, *mask=masks; shift<shifts+4; ++shift, ++mask)
-        *mask = ((1ul<<bits_per_sample)-1ul) << (*shift);
-
-      // Without alpha
-      if (!bitmap.alpha)
-        spec.alpha_mask = 0;
     }
 
-    if (output_spec) {
-      *output_spec = spec;
+    unsigned long* masks = &spec.red_mask;
+    unsigned long* shifts = &spec.red_shift;
+
+    // Red/green/blue shifts
+    for (unsigned long* shift = shifts; shift < shifts + 3; ++shift) {
+      *shift = bits_shift;
+      bits_shift += bits_per_sample;
     }
 
-    if (output_img) {
-      unsigned long size = spec.bytes_per_row*spec.height;
-      image img(spec);
-
-      std::copy(bitmap.bitmapData,
-                bitmap.bitmapData+size, img.data());
-
-      // Convert premultiplied data to unpremultiplied if needed.
-      if (bitmap.alpha &&
-          bitmap.samplesPerPixel >= 3 &&
-          !(bitmap.bitmapFormat & NSBitmapFormatAlphaNonpremultiplied)) {
-        details::divide_rgb_by_alpha(
-          img,
-          true); // hasAlphaGreaterThanZero=true because we have valid alpha information
+    // With alpha
+    if (bitmap.alpha) {
+      if (bitmap.bitmapFormat & NSBitmapFormatSixteenBitBigEndian ||
+          bitmap.bitmapFormat & NSBitmapFormatThirtyTwoBitBigEndian) {
+        std::swap(spec.red_shift, spec.alpha_shift);
+        std::swap(spec.green_shift, spec.blue_shift);
       }
-
-      std::swap(*output_img, img);
+    }
+    // Without alpha
+    else {
+      if (bitmap.bitmapFormat & NSBitmapFormatSixteenBitBigEndian ||
+          bitmap.bitmapFormat & NSBitmapFormatThirtyTwoBitBigEndian) {
+        std::swap(spec.red_shift, spec.blue_shift);
+      }
     }
 
-    return true;
+    // Calculate all masks
+    for (unsigned long *shift = shifts, *mask = masks; shift < shifts + 4; ++shift, ++mask)
+      *mask = ((1ul << bits_per_sample) - 1ul) << (*shift);
+
+    // Without alpha
+    if (!bitmap.alpha)
+      spec.alpha_mask = 0;
   }
+
+  if (output_spec) {
+    *output_spec = spec;
+  }
+
+  if (output_img) {
+    unsigned long size = spec.bytes_per_row * spec.height;
+    image img(spec);
+
+    std::copy(bitmap.bitmapData, bitmap.bitmapData + size, img.data());
+
+    // Convert premultiplied data to unpremultiplied if needed.
+    if (bitmap.alpha && bitmap.samplesPerPixel >= 3 &&
+        !(bitmap.bitmapFormat & NSBitmapFormatAlphaNonpremultiplied)) {
+      details::divide_rgb_by_alpha(img,
+                                   true); // hasAlphaGreaterThanZero=true because we have valid
+                                          // alpha information
+    }
+
+    std::swap(*output_img, img);
+  }
+
+  return true;
+}
 
 #endif // CLIP_ENABLE_IMAGE
 
@@ -167,8 +164,9 @@ bool lock::impl::is_convertible(format f) const {
     }
 #if CLIP_ENABLE_IMAGE
     else if (f == image_format()) {
-      result = [pasteboard availableTypeFromArray:
-                        [NSArray arrayWithObjects:NSPasteboardTypeTIFF,NSPasteboardTypePNG,nil]];
+      result = [pasteboard
+        availableTypeFromArray:[NSArray
+                                 arrayWithObjects:NSPasteboardTypeTIFF, NSPasteboardTypePNG, nil]];
     }
 #endif // CLIP_ENABLE_IMAGE
     else {
@@ -183,7 +181,7 @@ bool lock::impl::is_convertible(format f) const {
       }
     }
 
-    return (result ? true: false);
+    return (result ? true : false);
   }
 }
 
@@ -203,14 +201,11 @@ bool lock::impl::set_data(format f, const char* buf, size_t len) {
       auto it = g_format_to_name.find(f);
       if (it != g_format_to_name.end()) {
         const std::string& formatName = it->second;
-        NSString* typeString = [[NSString alloc]
-                                 initWithBytesNoCopy:(void*)formatName.c_str()
-                                              length:formatName.size()
-                                            encoding:NSUTF8StringEncoding
-                                        freeWhenDone:NO];
-        NSData* data = [NSData dataWithBytesNoCopy:(void*)buf
-                                            length:len
-                                      freeWhenDone:NO];
+        NSString* typeString = [[NSString alloc] initWithBytesNoCopy:(void*)formatName.c_str()
+                                                              length:formatName.size()
+                                                            encoding:NSUTF8StringEncoding
+                                                        freeWhenDone:NO];
+        NSData* data = [NSData dataWithBytesNoCopy:(void*)buf length:len freeWhenDone:NO];
 
         if ([pasteboard setData:data forType:typeString])
           return true;
@@ -230,7 +225,7 @@ bool lock::impl::get_data(format f, char* buf, size_t len) const {
 
     if (f == text_format()) {
       NSString* string = [pasteboard stringForType:NSPasteboardTypeString];
-      size_t reqsize = [string lengthOfBytesUsingEncoding:NSUTF8StringEncoding]+1;
+      size_t reqsize = [string lengthOfBytesUsingEncoding:NSUTF8StringEncoding] + 1;
 
       assert(reqsize <= len);
       if (reqsize > len) {
@@ -250,11 +245,10 @@ bool lock::impl::get_data(format f, char* buf, size_t len) const {
       return false;
 
     const std::string& formatName = it->second;
-    NSString* typeString =
-      [[NSString alloc] initWithBytesNoCopy:(void*)formatName.c_str()
-                                     length:formatName.size()
-                                   encoding:NSUTF8StringEncoding
-                               freeWhenDone:NO];
+    NSString* typeString = [[NSString alloc] initWithBytesNoCopy:(void*)formatName.c_str()
+                                                          length:formatName.size()
+                                                        encoding:NSUTF8StringEncoding
+                                                    freeWhenDone:NO];
 
     NSData* data = [pasteboard dataForType:typeString];
     if (!data)
@@ -271,7 +265,7 @@ size_t lock::impl::get_data_length(format f) const {
 
     if (f == text_format()) {
       NSString* string = [pasteboard stringForType:NSPasteboardTypeString];
-      return [string lengthOfBytesUsingEncoding:NSUTF8StringEncoding]+1;
+      return [string lengthOfBytesUsingEncoding:NSUTF8StringEncoding] + 1;
     }
 
     auto it = g_format_to_name.find(f);
@@ -279,11 +273,10 @@ size_t lock::impl::get_data_length(format f) const {
       return 0;
 
     const std::string& formatName = it->second;
-    NSString* typeString =
-      [[NSString alloc] initWithBytesNoCopy:(void*)formatName.c_str()
-                                     length:formatName.size()
-                                   encoding:NSUTF8StringEncoding
-                               freeWhenDone:NO];
+    NSString* typeString = [[NSString alloc] initWithBytesNoCopy:(void*)formatName.c_str()
+                                                          length:formatName.size()
+                                                        encoding:NSUTF8StringEncoding
+                                                    freeWhenDone:NO];
 
     NSData* data = [pasteboard dataForType:typeString];
     if (!data)
@@ -323,19 +316,17 @@ bool lock::impl::set_image(const image& image) {
     std::vector<unsigned char*> planes(1);
     planes[0] = (unsigned char*)image.data();
 
-    NSBitmapImageRep* bitmap =
-      [[NSBitmapImageRep alloc]
-        initWithBitmapDataPlanes:&planes[0]
-                      pixelsWide:spec.width
-                      pixelsHigh:spec.height
-                   bitsPerSample:spec.bits_per_pixel / samples_per_pixel
-                 samplesPerPixel:samples_per_pixel
-                        hasAlpha:(spec.alpha_mask ? YES: NO)
-                        isPlanar:NO
-                  colorSpaceName:NSDeviceRGBColorSpace
-                    bitmapFormat:bitmapFormat
-                     bytesPerRow:spec.bytes_per_row
-                    bitsPerPixel:spec.bits_per_pixel];
+    NSBitmapImageRep* bitmap = [[NSBitmapImageRep alloc]
+      initWithBitmapDataPlanes:&planes[0]
+                    pixelsWide:spec.width
+                    pixelsHigh:spec.height
+                 bitsPerSample:spec.bits_per_pixel / samples_per_pixel
+               samplesPerPixel:samples_per_pixel
+                      hasAlpha:(spec.alpha_mask ? YES : NO)isPlanar:NO
+                colorSpaceName:NSDeviceRGBColorSpace
+                  bitmapFormat:bitmapFormat
+                   bytesPerRow:spec.bytes_per_row
+                  bitsPerPixel:spec.bits_per_pixel];
     if (!bitmap)
       return false;
 

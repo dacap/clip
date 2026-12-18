@@ -25,10 +25,7 @@ struct image_spec;
 
 namespace win {
 
-typedef bool (*ReadWicImageFormatFunc)(const uint8_t*,
-                                       const UINT,
-                                       clip::image*,
-                                       clip::image_spec*);
+typedef bool (*ReadWicImageFormatFunc)(const uint8_t*, const UINT, clip::image*, clip::image_spec*);
 
 CLIP_EXTERN ReadWicImageFormatFunc wic_image_format_available(UINT* output_cbformat);
 
@@ -70,7 +67,6 @@ CLIP_EXTERN bool read_bmp(const uint8_t* buf,
                           const UINT len,
                           image* output_image,
                           image_spec* output_spec);
-
 
 } // namespace win
 } // namespace clip

@@ -39,10 +39,9 @@ bool lock::impl::set_data(format f, const char* buf, size_t len) {
 
   dst.resize(len);
   if (buf && len > 0)
-    std::copy(buf, buf+len, dst.begin());
+    std::copy(buf, buf + len, dst.begin());
 
-  if (f == text_format() &&
-      len > 0 && dst.back() != 0) {
+  if (f == text_format() && len > 0 && dst.back() != 0) {
     dst.push_back(0);
   }
 
@@ -70,15 +69,15 @@ size_t lock::impl::get_data_length(format f) const {
 #if CLIP_ENABLE_IMAGE
 
 bool lock::impl::set_image(const image& image) {
-  return false;               // TODO
+  return false; // TODO
 }
 
 bool lock::impl::get_image(image& image) const {
-  return false;               // TODO
+  return false; // TODO
 }
 
 bool lock::impl::get_image_spec(image_spec& spec) const {
-  return false;               // TODO
+  return false; // TODO
 }
 
 #endif // CLIP_ENABLE_IMAGE

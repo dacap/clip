@@ -10,9 +10,9 @@
 
 #ifdef __OBJC__
 
-#include <Cocoa/Cocoa.h>
+  #include <Cocoa/Cocoa.h>
 
-#include "clip_base.h"
+  #include "clip_base.h"
 
 namespace clip {
 
@@ -21,13 +21,13 @@ struct image_spec;
 
 namespace osx {
 
-#if CLIP_ENABLE_IMAGE
+  #if CLIP_ENABLE_IMAGE
 
 CLIP_EXTERN bool get_image_from_clipboard(NSPasteboard* pasteboard,
                                           image* output_img,
                                           image_spec* output_spec);
 
-#endif // CLIP_ENABLE_IMAGE
+  #endif // CLIP_ENABLE_IMAGE
 
 } // namespace osx
 } // namespace clip

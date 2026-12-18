@@ -14,8 +14,7 @@
 
 using namespace clip;
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
   format intF = register_format("com.github.clip.int");
   format doubleF = register_format("com.github.clip.double");
   EXPECT_TRUE(intF != empty_format());

@@ -7,18 +7,15 @@
 #include "clip.h"
 #include "clip_lock_impl.h"
 
-#include <vector>
 #include <stdexcept>
+#include <vector>
 
 namespace clip {
 
 namespace {
 
 void default_error_handler(ErrorCode code) {
-  static const char* err[] = {
-    "Cannot lock clipboard",
-    "Image format is not supported"
-  };
+  static const char* err[] = { "Cannot lock clipboard", "Image format is not supported" };
   throw std::runtime_error(err[static_cast<int>(code)]);
 }
 
@@ -26,8 +23,7 @@ void default_error_handler(ErrorCode code) {
 
 error_handler g_error_handler = default_error_handler;
 
-lock::lock(void* native_window_handle)
-  : p(new impl(native_window_handle)) {
+lock::lock(void* native_window_handle) : p(new impl(native_window_handle)) {
 }
 
 lock::~lock() = default;
@@ -80,10 +76,18 @@ std::vector<format_info> lock::list_formats() const {
 
 #endif // CLIP_ENABLE_LIST_FORMATS
 
-format empty_format() { return 0; }
-format text_format()  { return 1; }
+format empty_format() {
+  return 0;
+}
+
+format text_format() {
+  return 1;
+}
+
 #if CLIP_ENABLE_IMAGE
-format image_format() { return 2; }
+format image_format() {
+  return 2;
+}
 #endif
 
 bool has(format f) {
@@ -181,12 +185,26 @@ error_handler get_error_handler() {
 }
 
 #ifdef HAVE_XCB_XLIB_H
+
 static int g_x11_timeout = 1000;
-void set_x11_wait_timeout(int msecs) { g_x11_timeout = msecs; }
-int get_x11_wait_timeout() { return g_x11_timeout; }
+
+void set_x11_wait_timeout(int msecs) {
+  g_x11_timeout = msecs;
+}
+
+int get_x11_wait_timeout() {
+  return g_x11_timeout;
+}
+
 #else
-void set_x11_wait_timeout(int) { }
-int get_x11_wait_timeout() { return 1000; }
+
+void set_x11_wait_timeout(int) {
+}
+
+int get_x11_wait_timeout() {
+  return 1000;
+}
+
 #endif
 
 } // namespace clip

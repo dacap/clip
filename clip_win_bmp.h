@@ -42,9 +42,7 @@ struct CLIP_EXTERN BitmapInfo {
   explicit BitmapInfo(BITMAPV5HEADER* pb5);
   explicit BitmapInfo(BITMAPINFO* pbi);
 
-  bool is_valid() const {
-    return (b5 || bi);
-  }
+  bool is_valid() const { return (b5 || bi); }
 
   void fill_spec(image_spec& spec) const;
 
