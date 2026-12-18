@@ -8,8 +8,13 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
         sanitize: [address, none]
-        shared: [shared, static]
+        shared: [shared, static, dynamic_xcb]
         enable_image: [with_image, text_only]
+        exclude:
+          - os: windows-latest
+            shared: dynamic_xcb
+          - os: macos-latest
+            shared: dynamic_xcb
     steps:
     - uses: actions/checkout@v4
     - uses: ilammy/msvc-dev-cmd@v1
@@ -23,10 +28,10 @@ jobs:
     - name: Generating Makefiles
       shell: bash
       run: |
-        if [[ "${{ matrix.shared }}" == "shared" ]] ; then
-          shared=on
-        else
+        if [[ "${{ matrix.shared }}" == "static" ]] ; then
           shared=off
+        else
+          shared=on
         fi
         if [[ "${{ matrix.enable_image }}" == "with_image" ]] ; then
           with_image=on
@@ -51,11 +56,16 @@ jobs:
               "-DCMAKE_CXX_FLAGS:STRING=-fsanitize=address" \
               "-DCMAKE_EXE_LINKER_FLAGS:STRING=-fsanitize=address" \
               -DBUILD_SHARED_LIBS=$shared
-            else
-              cmake . -G "Unix Makefiles" \
-                "-DCLIP_ENABLE_IMAGE=$with_image" \
-                -DBUILD_SHARED_LIBS=$shared
-            fi
+          elif [[ "${{ matrix.shared }}" == "dynamic_xcb" ]] ; then
+            cmake . -G "Unix Makefiles" \
+              "-DCLIP_ENABLE_IMAGE=$with_image" \
+              -DCLIP_X11_WITH_DYNAMIC_XCB=ON \
+              -DBUILD_SHARED_LIBS=$shared
+          else
+            cmake . -G "Unix Makefiles" \
+              "-DCLIP_ENABLE_IMAGE=$with_image" \
+              -DBUILD_SHARED_LIBS=$shared
+          fi
         fi
     - name: Compiling
       shell: bash
