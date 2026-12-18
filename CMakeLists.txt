@@ -79,17 +79,10 @@ elseif(APPLE)
   target_sources(clip PRIVATE clip_osx.mm)
   target_link_libraries(clip ${COCOA_LIBRARY})
 elseif(UNIX AND NOT EMSCRIPTEN)
-  include(CheckIncludeFiles)
-  check_include_files(xcb/xcb.h HAVE_XCB_XLIB_H)
-
-  if(NOT HAVE_XCB_XLIB_H)
-    message(FATAL_ERROR "xcb/xcb.h not found, install libxcb-dev package")
-  endif()
-
-  target_compile_definitions(clip PRIVATE -DHAVE_XCB_XLIB_H)
   target_link_libraries(clip pthread)
 
   if(CLIP_ENABLE_IMAGE AND CLIP_X11_WITH_PNG)
+    include(CheckIncludeFiles)
     check_include_files(png.h HAVE_PNG_H)
     if(CLIP_X11_PNG_LIBRARY)
       set(PNG_LIBRARY ${CLIP_X11_PNG_LIBRARY})
