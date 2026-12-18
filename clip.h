@@ -110,6 +110,9 @@ enum class ErrorCode {
 #if CLIP_ENABLE_IMAGE
   ImageNotSupported,
 #endif
+#if CLIP_X11_WITH_DYNAMIC_XCB
+  XcbLibraryNotFound,
+#endif
 };
 
 typedef void (*error_handler)(ErrorCode code);
