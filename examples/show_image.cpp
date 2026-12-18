@@ -56,7 +56,8 @@ static void print_channels(const clip::image& img,
                      pixel_size);
 }
 
-int main() {
+int main()
+{
   if (!clip::has(clip::image_format())) {
     std::cout << "Clipboard doesn't contain an image\n";
     return 1;
